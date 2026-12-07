@@ -28,7 +28,15 @@
                         <p class="mt-2 text-sm text-slate-600">{{ $internship->location }} · {{ $internship->internship_type }} · {{ $internship->duration }}</p>
                         <p class="mt-1 text-sm text-slate-500">{{ $internship->applications_count }} candidature(s) · Date limite : {{ $internship->deadline->format('d/m/Y') }}</p>
                     </div>
-                    <a href="{{ route('internships.show', $internship) }}" class="shrink-0 rounded-lg border border-blue-200 px-4 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-50">Voir l’offre</a>
+                    <div class="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+                        <a href="{{ route('internships.show', $internship) }}" class="rounded-lg border border-blue-200 px-4 py-2 text-center text-sm font-semibold text-blue-700 hover:bg-blue-50">Voir l’offre</a>
+                        <form method="POST" action="{{ route('company.internships.destroy', $internship) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" onclick="return confirm('Retirer définitivement cette offre ? Les candidatures associées seront également supprimées.')"
+                                class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Retirer l’offre</button>
+                        </form>
+                    </div>
                 </article>
             @empty
                 <div class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">

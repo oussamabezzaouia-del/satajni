@@ -36,6 +36,8 @@ class DashboardController extends Controller
             'acceptedCount' => $profile->applications()->where('status', 'accepted')->count(),
             'rejectedCount' => $profile->applications()->where('status', 'rejected')->count(),
             'favoriteCount' => $profile->favoriteInternships()->count(),
+            'notifications' => $request->user()->notifications()->latest()->take(10)->get(),
+            'unreadNotificationCount' => $request->user()->unreadNotifications()->count(),
             'latestInternships' => Internship::query()
                 ->with('company')
                 ->where('status', 'active')
@@ -79,5 +81,17 @@ class DashboardController extends Controller
             'latestUsers' => User::latest()->take(5)->get(),
             'latestInternships' => Internship::with('company')->latest()->take(5)->get(),
         ]);
+    }
+
+    public function readNotification(Request $request, string $notificationId): RedirectResponse
+    {
+        $notification = $request->user()->notifications()->whereKey($notificationId)->firstOrFail();
+        $notification->markAsRead();
+
+        $internshipId = $notification->data['internship_id'] ?? null;
+
+        return $internshipId
+            ? redirect()->route('internships.show', $internshipId)
+            : redirect()->route('dashboard.student');
     }
 }

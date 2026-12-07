@@ -10,6 +10,7 @@
         <div class="mt-5 flex flex-wrap gap-3">
             <a href="{{ route('company.internships.index') }}" class="rounded-lg border border-blue-200 px-4 py-2.5 font-semibold text-blue-700 hover:bg-blue-50">Gérer mes offres</a>
             <a href="{{ route('company.internships.create') }}" class="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800">Ajouter une offre</a>
+            <a href="{{ route('company.applications.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">Voir les candidatures</a>
         </div>
         <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ([

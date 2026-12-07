@@ -27,6 +27,7 @@ Route::post('/deconnexion', [AuthController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'redirect'])->name('dashboard.redirect');
+    Route::post('/notifications/{notification}/read', [DashboardController::class, 'readNotification'])->name('notifications.read');
 
     Route::prefix('etudiant')->middleware('role:student')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'student'])->name('dashboard.student');
@@ -39,6 +40,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/offres', [CompanyInternshipController::class, 'index'])->name('company.internships.index');
         Route::get('/offres/creation', [CompanyInternshipController::class, 'create'])->name('company.internships.create');
         Route::post('/offres', [CompanyInternshipController::class, 'store'])->name('company.internships.store');
+        Route::delete('/offres/{internship}', [CompanyInternshipController::class, 'destroy'])->name('company.internships.destroy');
+        Route::get('/candidatures', [CompanyInternshipController::class, 'applications'])->name('company.applications.index');
+        Route::get('/candidatures/{application}', [CompanyInternshipController::class, 'application'])->name('company.applications.show');
+        Route::patch('/candidatures/{application}/accepter', [CompanyInternshipController::class, 'acceptApplication'])->name('company.applications.accept');
+        Route::patch('/candidatures/{application}/refuser', [CompanyInternshipController::class, 'rejectApplication'])->name('company.applications.reject');
+        Route::get('/candidatures/{application}/cv', [CompanyInternshipController::class, 'downloadCv'])->name('company.applications.cv');
     });
 
     Route::prefix('admin')->middleware('role:admin')->group(function () {

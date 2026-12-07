@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\CompanyProfile;
+use App\Models\Internship;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,5 +118,62 @@ class CompanyInternshipCreationTest extends TestCase
         $this->actingAs($student)
             ->get(route('company.internships.create'))
             ->assertForbidden();
+    }
+
+    public function test_company_can_delete_its_own_offer(): void
+    {
+        $companyUser = User::factory()->create(['role' => 'company']);
+        $company = CompanyProfile::create([
+            'user_id' => $companyUser->id,
+            'company_name' => 'Entreprise Demo',
+        ]);
+        $internship = $company->internships()->create([
+            'title' => 'Offre à retirer',
+            'domain' => 'Informatique',
+            'location' => 'Casablanca',
+            'internship_type' => 'Stage conventionné',
+            'duration' => '3 mois',
+            'deadline' => now()->addMonth()->toDateString(),
+            'description' => 'Description.',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($companyUser)
+            ->delete(route('company.internships.destroy', $internship))
+            ->assertRedirect(route('company.internships.index'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseMissing('internships', ['id' => $internship->id]);
+    }
+
+    public function test_company_cannot_delete_another_company_offer(): void
+    {
+        $ownerUser = User::factory()->create(['role' => 'company']);
+        $owner = CompanyProfile::create([
+            'user_id' => $ownerUser->id,
+            'company_name' => 'Entreprise propriétaire',
+        ]);
+        $internship = $owner->internships()->create([
+            'title' => 'Offre protégée',
+            'domain' => 'Informatique',
+            'location' => 'Rabat',
+            'internship_type' => 'Stage conventionné',
+            'duration' => '3 mois',
+            'deadline' => now()->addMonth()->toDateString(),
+            'description' => 'Description.',
+            'status' => 'active',
+        ]);
+
+        $otherUser = User::factory()->create(['role' => 'company']);
+        CompanyProfile::create([
+            'user_id' => $otherUser->id,
+            'company_name' => 'Autre entreprise',
+        ]);
+
+        $this->actingAs($otherUser)
+            ->delete(route('company.internships.destroy', $internship))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('internships', ['id' => $internship->id]);
     }
 }

@@ -24,6 +24,32 @@
             @endforeach
         </div>
         <section class="mt-10">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold">Notifications</h2>
+                @if ($unreadNotificationCount > 0)
+                    <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">{{ $unreadNotificationCount }} non lue(s)</span>
+                @endif
+            </div>
+            <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                @forelse ($notifications as $notification)
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 last:border-0 {{ $notification->read_at ? '' : 'bg-blue-50/40' }}">
+                        <div>
+                            <p class="font-semibold">{{ $notification->data['title'] }}</p>
+                            <p class="mt-1 text-sm text-slate-600">{{ $notification->data['message'] }}</p>
+                        </div>
+                        <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                            @csrf
+                            <button type="submit" class="rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
+                                Voir l’offre
+                            </button>
+                        </form>
+                    </div>
+                @empty
+                    <p class="px-5 py-6 text-slate-600">Aucune notification pour le moment.</p>
+                @endforelse
+            </div>
+        </section>
+        <section class="mt-10">
             <h2 class="text-xl font-bold">Offres récentes</h2>
             <div class="mt-4 grid gap-4 md:grid-cols-2">
                 @forelse ($latestInternships as $internship)

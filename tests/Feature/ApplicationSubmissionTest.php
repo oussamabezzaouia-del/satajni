@@ -10,6 +10,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -80,6 +81,95 @@ class ApplicationSubmissionTest extends TestCase
 
         $this->actingAs($companyUser)
             ->get(route('applications.create', $internship))
+            ->assertForbidden();
+    }
+
+    public function test_company_can_review_accept_and_reject_applications(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+
+        [$studentUser, $internship] = $this->makeStudentAndInternship();
+        $student = $studentUser->studentProfile;
+        $application = $student->applications()->create([
+            'internship_id' => $internship->id,
+            'cv_path' => 'applications/cv.pdf',
+            'cover_letter' => 'Je suis fortement motivé.',
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+        Storage::disk('local')->put($application->cv_path, 'cv');
+
+        $companyUser = $internship->company->user;
+
+        $this->actingAs($companyUser)
+            ->get(route('company.applications.index'))
+            ->assertOk()
+            ->assertSee($studentUser->name);
+
+        $this->actingAs($companyUser)
+            ->get(route('company.applications.show', $application))
+            ->assertOk()
+            ->assertSee('Je suis fortement motivé.');
+
+        $this->actingAs($companyUser)
+            ->patch(route('company.applications.accept', $application))
+            ->assertRedirect(route('company.applications.show', $application));
+
+        $this->assertDatabaseHas('applications', [
+            'id' => $application->id,
+            'status' => 'accepted',
+        ]);
+        Notification::assertSentTo(
+            $studentUser,
+            \App\Notifications\ApplicationStatusNotification::class,
+        );
+
+        $secondApplication = $student->applications()->create([
+            'internship_id' => Internship::create([
+                'company_id' => $internship->company->id,
+                'title' => 'Second stage',
+                'description' => 'Description',
+                'domain' => 'Informatique',
+                'location' => 'Rabat',
+                'internship_type' => 'Stage conventionné',
+                'duration' => '3 mois',
+                'deadline' => now()->addMonth()->toDateString(),
+                'status' => 'active',
+            ])->id,
+            'cv_path' => 'applications/second-cv.pdf',
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+
+        $this->actingAs($companyUser)
+            ->patch(route('company.applications.reject', $secondApplication))
+            ->assertRedirect(route('company.applications.show', $secondApplication));
+
+        $this->assertDatabaseHas('applications', [
+            'id' => $secondApplication->id,
+            'status' => 'rejected',
+        ]);
+    }
+
+    public function test_company_cannot_review_another_company_application(): void
+    {
+        [$studentUser, $internship] = $this->makeStudentAndInternship();
+        $application = $studentUser->studentProfile->applications()->create([
+            'internship_id' => $internship->id,
+            'cv_path' => 'applications/cv.pdf',
+            'status' => 'pending',
+            'applied_at' => now(),
+        ]);
+
+        $otherCompanyUser = User::factory()->create(['role' => 'company']);
+        CompanyProfile::create([
+            'user_id' => $otherCompanyUser->id,
+            'company_name' => 'Autre entreprise',
+        ]);
+
+        $this->actingAs($otherCompanyUser)
+            ->get(route('company.applications.show', $application))
             ->assertForbidden();
     }
 
